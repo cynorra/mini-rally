@@ -409,6 +409,17 @@ func banner_inset() -> float:
 	return clampf(ceilf(h) + 4.0, 60.0, 140.0)
 
 
+var _consent_answered: = false
+
+
+func privacy_options_required() -> bool:
+	return provider == "admob" and UserMessagingPlatform.consent_information.get_privacy_options_requirement_status() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+
+func show_privacy_options() -> void :
+	if provider == "admob": UserMessagingPlatform.show_privacy_options_form()
+
+
 func _admob_init() -> void :
 	if _admob_ready or _admob_initializing: return
 	_admob_initializing = true
@@ -416,12 +427,14 @@ func _admob_init() -> void :
 	params.tag_for_under_age_of_consent = false
 	UserMessagingPlatform.consent_information.update(params, _on_consent_updated, _on_consent_error)
 	get_tree().create_timer(5.0, true, false, true).timeout.connect( func():
-		if not _admob_sdk_started:
+		# Only when UMP never answered. While its form is open, no ad may be requested.
+		if not _admob_sdk_started and not _consent_answered:
 			print("[Ads] UMP consent timeout fallback -> starting AdMob")
 			_admob_start())
 
 
 func _on_consent_updated() -> void :
+	_consent_answered = true
 	var info = UserMessagingPlatform.consent_information
 	if info.get_consent_status() == ConsentInformation.ConsentStatus.REQUIRED and info.get_is_consent_form_available():
 		UserMessagingPlatform.load_consent_form(_on_consent_form_loaded, _on_consent_error)
@@ -444,6 +457,10 @@ func _on_consent_error(_err: FormError) -> void :
 func _admob_start() -> void :
 	if _admob_sdk_started: return
 	_admob_sdk_started = true
+	# The game is rated 4+: general-audience ads only.
+	var config: = RequestConfiguration.new()
+	config.max_ad_content_rating = RequestConfiguration.MAX_AD_CONTENT_RATING_G
+	MobileAds.set_request_configuration(config)
 	var init_listener: = OnInitializationCompleteListener.new()
 	init_listener.on_initialization_complete = func(_status):
 		_admob_on_sdk_ready()

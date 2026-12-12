@@ -67,14 +67,14 @@ func _refresh_current_user() -> void :
 
 func sign_in() -> void :
 	if _plugin == null:
-		auth_error.emit("Google Sign-In is only available on Android.")
+		auth_error.emit("Google Sign-In is not available on this device.")
 		return
 	_plugin.sign_in_google()
 
 
 func sign_in_email(p_email: String, p_password: String) -> void :
 	if _plugin == null:
-		auth_error.emit("Email Sign-In is only available on Android.")
+		auth_error.emit("Email Sign-In is not available on this device.")
 		return
 	_plugin.sign_in_email(p_email, p_password)
 

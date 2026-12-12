@@ -31,7 +31,21 @@
 	return [docs stringByAppendingPathComponent:name];
 }
 
+// The system Apple logo, for the game's own "Sign in with Apple" button.
+- (void)writeAppleLogo {
+	UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:48 weight:UIImageSymbolWeightMedium];
+	UIImage *logo = [[UIImage systemImageNamed:@"apple.logo" withConfiguration:config]
+		imageWithTintColor:UIColor.whiteColor renderingMode:UIImageRenderingModeAlwaysOriginal];
+	if (!logo) return;
+	UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:logo.size];
+	NSData *png = [renderer PNGDataWithActions:^(UIGraphicsImageRendererContext *context) {
+		[logo drawAtPoint:CGPointZero];
+	}];
+	[png writeToFile:[self pathFor:@"apple_logo.png"] atomically:YES];
+}
+
 - (void)start {
+	[self writeAppleLogo];
 	// A request left over from a previous run must not open a sheet at launch.
 	[NSFileManager.defaultManager removeItemAtPath:[self pathFor:@"ios_auth_request.json"] error:nil];
 	self.timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
@@ -81,7 +95,7 @@
 
 - (void)startApple:(NSString *)hashedNonce {
 	ASAuthorizationAppleIDRequest *request = [[ASAuthorizationAppleIDProvider new] createRequest];
-	request.requestedScopes = @[ ASAuthorizationScopeFullName, ASAuthorizationScopeEmail ];
+	request.requestedScopes = @[ ASAuthorizationScopeEmail ];
 	request.nonce = hashedNonce;
 	self.appleController = [[ASAuthorizationController alloc] initWithAuthorizationRequests:@[ request ]];
 	self.appleController.delegate = self;
@@ -97,11 +111,7 @@
 		didCompleteWithAuthorization:(ASAuthorization *)authorization {
 	ASAuthorizationAppleIDCredential *cred = (ASAuthorizationAppleIDCredential *)authorization.credential;
 	NSString *token = [[NSString alloc] initWithData:cred.identityToken ?: [NSData data] encoding:NSUTF8StringEncoding];
-	NSString *name = @"";
-	if (cred.fullName) {
-		name = [[NSPersonNameComponentsFormatter new] stringFromPersonNameComponents:cred.fullName] ?: @"";
-	}
-	[self reply:@{@"ok" : @YES, @"id_token" : token ?: @"", @"full_name" : name}];
+	[self reply:@{@"ok" : @YES, @"id_token" : token ?: @""}];
 }
 
 - (void)authorizationController:(ASAuthorizationController *)controller didCompleteWithError:(NSError *)error {

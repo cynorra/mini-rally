@@ -520,6 +520,29 @@ func _maybe_daily_login() -> void :
 	bg.add_child(UI.center(pn))
 
 
+const PRIVACY_URL: = "https://cynorra.github.io/mini-rally/privacy-policy.html"
+const IosAuth: = preload("res://scripts/ios_auth.gd")
+
+# Apple's button style: black, white Apple logo and title.
+func _apple_button() -> Button:
+	var b: = UI.button("Sign in with Apple", func(): Auth.sign_in_apple(), 18, 260)
+	for st in ["normal", "hover", "pressed"]:
+		var sb: = StyleBoxFlat.new();sb.set_corner_radius_all(12);sb.bg_color = Color(0.16, 0.16, 0.16) if st == "pressed" else Color.BLACK
+		sb.set_border_width_all(2);sb.border_color = Color(1, 1, 1, 0.55)
+		sb.content_margin_left = 18;sb.content_margin_right = 18;sb.content_margin_top = 8;sb.content_margin_bottom = 8
+		b.add_theme_stylebox_override(st, sb)
+	for col in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(col, Color.WHITE)
+	b.add_theme_constant_override("outline_size", 0)
+	if FileAccess.file_exists("user://apple_logo.png"):
+		var img: = Image.load_from_file("user://apple_logo.png")
+		if img != null:
+			b.icon = ImageTexture.create_from_image(img)
+			b.add_theme_constant_override("icon_max_width", 24)
+			b.add_theme_constant_override("h_separation", 10)
+	return b
+
+
 func show_settings() -> void :
 	var s: Dictionary = Game.data["settings"]
 	var root: = Control.new();root.name = "Settings";root.add_child(_title_label("SETTINGS"))
@@ -539,13 +562,20 @@ func show_settings() -> void :
 			var srow: = UI.hbox(12)
 			if Auth.apple_available():
 				var apple_row: = UI.hbox(12)
-				apple_row.add_child(UI.button("SIGN IN WITH APPLE", func(): Auth.sign_in_apple(), 18, 260, "grey"))
+				apple_row.add_child(_apple_button())
 				acc_box.add_child(apple_row)
 			srow.add_child(UI.button("SIGN IN WITH GOOGLE", func(): Auth.sign_in(), 18, 260, "green"))
 			srow.add_child(UI.button("EMAIL SIGN IN", _show_email_signin, 18, 190, "grey"))
 			acc_box.add_child(srow)
 		v.add_child(acc_box)
 		v.add_child(HSeparator.new())
+	var privacy_row: = UI.hbox(12)
+	var policy: = UI.button("PRIVACY POLICY", func(): OS.shell_open(PRIVACY_URL), 18, 260, "grey");policy.name = "PrivacyPolicy"
+	privacy_row.add_child(policy)
+	if Ads.privacy_options_required():
+		var choices: = UI.button("AD PRIVACY CHOICES", Ads.show_privacy_options, 18, 260, "grey");choices.name = "AdPrivacy"
+		privacy_row.add_child(choices)
+	v.add_child(privacy_row)
 	for key in ["music", "sfx"]:
 		var row: = UI.hbox(16); var l: = UI.label(key.to_upper(), 24);l.custom_minimum_size.x = 170;row.add_child(l)
 		var sl: = HSlider.new();sl.min_value = 0;sl.max_value = 1;sl.step = 0.05;sl.value = float(s[key]);sl.custom_minimum_size = Vector2(320, 40)
@@ -970,7 +1000,7 @@ func show_leaderboard(track_idx: int = -1) -> void :
 
 	var lp: = UI.panel();lp.custom_minimum_size = Vector2(640, 320)
 	_lb_list_box = UI.vbox(8);lp.add_child(_lb_list_box)
-	_lb_list_box.add_child(UI.label(tr("Loading global rankings…") if Auth.available() else tr("Global Leaderboard is available on Android."), 18, Color(0.8, 0.85, 1)))
+	_lb_list_box.add_child(UI.label(tr("Loading global rankings…") if Auth.available() else tr("Global Leaderboard is not available right now."), 18, Color(0.8, 0.85, 1)))
 	outer.add_child(lp)
 
 	_scroll_screen(root, outer, show_title, 90)
@@ -997,6 +1027,7 @@ func _on_leaderboard_loaded(track_id: String, entries: Array) -> void :
 		if is_me: rank_col = Color(0.45, 1, 0.6)
 		var rl: = UI.label("#%d" % (i + 1), 20, rank_col);rl.custom_minimum_size.x = 54;row.add_child(rl)
 		var nm: String = String(e.get("name", "Racer"))
+		if OS.has_feature("ios"): nm = IosAuth.nickname(String(e.get("uid", "")))
 		if is_me: nm += " (YOU)"
 		var nl: = UI.label(nm, 20, rank_col if is_me else Color.WHITE);nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(nl)
 		var t_sec: float = float(e.get("time_ms", 0)) / 1000.0

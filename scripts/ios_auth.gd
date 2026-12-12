@@ -41,11 +41,16 @@ func _init() -> void :
 			_session = parsed
 
 
+# The leaderboard is public: it never shows account names or e-mail addresses.
+static func nickname(user_id: String) -> String:
+	return "Racer-%04d" % (user_id.hash() % 10000)
+
+
 func get_current_user() -> String:
 	if _session.is_empty():
 		return JSON.stringify({"signed_in": false})
 	return JSON.stringify({"signed_in": true, "uid": _session.get("uid", ""),
-		"name": _session.get("name", "Racer"), "email": _session.get("email", "")})
+		"name": nickname(String(_session.get("uid", ""))), "email": _session.get("email", "")})
 
 
 # --- sign in -------------------------------------------------------------
@@ -56,7 +61,7 @@ func sign_in_apple() -> void :
 	if not _native_ok(res):
 		return
 	var post: = "id_token=%s&providerId=apple.com&nonce=%s" % [String(res.get("id_token", "")).uri_encode(), raw_nonce]
-	await _sign_in_with_idp(post, String(res.get("full_name", "")))
+	await _sign_in_with_idp(post)
 
 
 func sign_in_google() -> void :
@@ -83,7 +88,7 @@ func sign_in_google() -> void :
 	if token.code != 200 or not token.data.has("id_token"):
 		sign_in_failed.emit(_error_text(token, "Google Sign-In failed"))
 		return
-	await _sign_in_with_idp("id_token=%s&providerId=google.com" % String(token.data["id_token"]).uri_encode(), "")
+	await _sign_in_with_idp("id_token=%s&providerId=google.com" % String(token.data["id_token"]).uri_encode())
 
 
 func sign_in_email(email: String, password: String) -> void :
@@ -95,10 +100,10 @@ func sign_in_email(email: String, password: String) -> void :
 	if res.code != 200:
 		sign_in_failed.emit(_error_text(res, "Email sign-in failed"))
 		return
-	await _finish_sign_in(res.data, email.strip_edges().get_slice("@", 0))
+	await _finish_sign_in(res.data)
 
 
-func _sign_in_with_idp(post_body: String, full_name: String) -> void :
+func _sign_in_with_idp(post_body: String) -> void :
 	var res: Dictionary = await _identity("signInWithIdp", {
 		"postBody": post_body, "requestUri": "http://localhost",
 		"returnSecureToken": true, "returnIdpCredential": true,
@@ -106,17 +111,11 @@ func _sign_in_with_idp(post_body: String, full_name: String) -> void :
 	if res.code != 200 or not res.data.has("idToken"):
 		sign_in_failed.emit(_error_text(res, "Firebase auth failed"))
 		return
-	# Apple sends the name only on the very first authorization; keep it on the account.
-	if full_name != "" and String(res.data.get("displayName", "")) == "":
-		await _identity("update", {"idToken": res.data["idToken"], "displayName": full_name})
-		res.data["displayName"] = full_name
-	await _finish_sign_in(res.data, "Racer")
+	await _finish_sign_in(res.data)
 
 
-func _finish_sign_in(data: Dictionary, fallback_name: String) -> void :
-	var user_name: = String(data.get("displayName", ""))
-	if user_name == "":
-		user_name = fallback_name
+func _finish_sign_in(data: Dictionary) -> void :
+	var user_name: = nickname(String(data["localId"]))
 	_id_token = String(data["idToken"])
 	_id_token_expires = Time.get_unix_time_from_system() + float(data.get("expiresIn", "3600")) - 60.0
 	_session = {"uid": String(data["localId"]), "name": user_name, "email": String(data.get("email", "")),
@@ -163,7 +162,7 @@ func submit_score(track_id: String, time_ms: int, car_id: String) -> void :
 	if _session.is_empty() or track_id == "" or time_ms <= 0:
 		return
 	var uid: = String(_session["uid"])
-	var user_name: = String(_session.get("name", "Racer"))
+	var user_name: = nickname(uid)
 	var path: = "leaderboards/%s/entries/%s" % [track_id, uid]
 	var current: Dictionary = await _http(FIRESTORE + "/" + path, HTTPClient.METHOD_GET)
 	if current.code == 200:
