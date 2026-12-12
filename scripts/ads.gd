@@ -25,6 +25,7 @@ extends Node
 
 signal ad_started
 signal ad_finished
+signal banner_inset_changed
 
 const _ADMOB_IDS_ANDROID: = {"banner": "ca-app-pub-4674211063760769/7307296211", "interstitial": "ca-app-pub-4674211063760769/7938790950", "rewarded": "ca-app-pub-4674211063760769/1684373795"}
 const _ADMOB_IDS_IOS: = {"banner": "ca-app-pub-4674211063760769/8388139679", "interstitial": "ca-app-pub-4674211063760769/4448894665", "rewarded": "ca-app-pub-4674211063760769/6803595263"}
@@ -396,6 +397,18 @@ func set_banner_visible(vis: bool) -> void :
 	_admob_sync_banner()
 
 
+# Height (viewport units) menus must keep free at the top so the native banner covers nothing.
+# Reserved before the ad loads, so buttons never move under the player's finger.
+func banner_inset() -> float:
+	if provider != "admob" or not ads_enabled() or Game.autotest: return 0.0
+	var h: = 100.0
+	if _banner_view != null and _banner_loaded:
+		var win: = float(DisplayServer.window_get_size().y)
+		var px: = float(_banner_view.get_height_in_pixels())
+		if px > 0.0 and win > 0.0: h = px * get_viewport().get_visible_rect().size.y / win
+	return clampf(ceilf(h) + 4.0, 60.0, 140.0)
+
+
 func _admob_init() -> void :
 	if _admob_ready or _admob_initializing: return
 	_admob_initializing = true
@@ -465,6 +478,7 @@ func _admob_load_banner() -> void :
 		_banner_loaded = true
 		_banner_shown = true
 		_admob_sync_banner()
+		banner_inset_changed.emit()
 	listener.on_ad_failed_to_load = func(err: LoadAdError):
 		_banner_loading = false
 		_banner_loaded = false
