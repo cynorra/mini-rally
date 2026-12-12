@@ -18,6 +18,7 @@ func _ready() -> void :
 	Auth.auth_error.connect( func(msg): _toast(msg, false))
 	Auth.account_deleted.connect( func(): _toast(tr("Google account deleted"), true))
 	Auth.leaderboard_loaded.connect(_on_leaderboard_loaded)
+	Ads.banner_inset_changed.connect(_apply_banner_inset)
 	_make_backdrop()
 	show_title()
 	_warmup_paint()
@@ -82,6 +83,22 @@ func _set_screen(c: Control) -> void :
 	ui_layer.add_child(c)
 	var in_race: = race != null and is_instance_valid(race)
 	Ads.set_banner_visible(not in_race and c.name != "Results")
+	_apply_banner_inset()
+
+func _banner_inset() -> float:
+	var in_race: = race != null and is_instance_valid(race)
+	if in_race or screen == null or not is_instance_valid(screen) or screen.name == "Results": return 0.0
+	return Ads.banner_inset()
+
+# Moves the whole menu below the top banner; full-screen dims still reach the top edge.
+func _apply_banner_inset() -> void :
+	if screen == null or not is_instance_valid(screen): return
+	var inset: = _banner_inset()
+	screen.offset_top = inset
+	for n in screen.get_children():
+		if n is ColorRect: n.offset_top = - inset
+	var pv: = screen.find_child("CarPreview", true, false) as Control
+	if pv: pv.custom_minimum_size.y = 330.0 - inset
 
 func _coins_badge() -> Control:
 	var p: = UI.panel()
@@ -220,6 +237,7 @@ func show_garage() -> void :
 	main.add_child(pp)
 	var mid: = UI.vbox(6);mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	var nl: = UI.label(c["name"], 36);nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;mid.add_child(nl)
+	svc.name = "CarPreview"
 	mid.add_child(svc)
 	var owned: = Game.car_owned(garage_sel)
 	var act: Button
@@ -253,7 +271,7 @@ func show_garage() -> void :
 			b.custom_minimum_size = Vector2(80, 44)
 			_dim(b, not owned or int(Game.data["coins"]) < Game.upgrade_cost(garage_sel, s))
 			row.add_child(b)
-			var fb: = UI.button("AD", func(): _free_upgrade(s), 16, 50, "yellow");fb.custom_minimum_size = Vector2(56, 44);fb.disabled = not owned
+			var fb: = UI.button("FREE (AD)", func(): _free_upgrade(s), 14, 96, "yellow");fb.custom_minimum_size = Vector2(100, 44);fb.disabled = not owned
 			if owned: _rewarded_gate(fb)
 			elif Ads.provider == "none": fb.visible = false
 			fb.tooltip_text = "Watch an ad for a free upgrade"
@@ -380,7 +398,7 @@ func _toast(text: String, good: bool) -> void :
 	pnl.add_theme_stylebox_override("panel", sb);pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lb: = UI.label(text, 24);lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;pnl.add_child(lb)
 	var row: = HBoxContainer.new();row.alignment = BoxContainer.ALIGNMENT_CENTER;row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.anchor_left = 0;row.anchor_right = 1;row.anchor_top = 0;row.anchor_bottom = 0;row.offset_top = 10;row.offset_bottom = 62
+	row.anchor_left = 0;row.anchor_right = 1;row.anchor_top = 0;row.anchor_bottom = 0;row.offset_top = 10 + _banner_inset();row.offset_bottom = 62 + _banner_inset()
 	row.add_child(pnl)
 	var layer: = CanvasLayer.new();layer.layer = 50;layer.add_child(row);add_child(layer)
 	_toast_node = layer
