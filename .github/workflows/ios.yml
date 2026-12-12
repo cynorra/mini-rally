@@ -73,11 +73,12 @@ jobs:
           godot --headless --export-release "iOS" "build/ios/${APP_NAME}.ipa"
           ls -la build/ios
           ls build/ios/*.xcodeproj >/dev/null
+          python3 scripts/patch_ios_admob_spm.py build/ios "${APP_NAME}"
 
       - name: Unsigned device build (compile check)
         if: env.HAS_SIGNING != 'true'
         run: |
-          set -e
+          set -eo pipefail
           xcodebuild build \
             -project "build/ios/${APP_NAME}.xcodeproj" \
             -scheme "${APP_NAME}" \
@@ -118,7 +119,7 @@ jobs:
       - name: Archive (signed)
         if: env.HAS_SIGNING == 'true'
         run: |
-          set -e
+          set -eo pipefail
           xcodebuild archive \
             -project "build/ios/${APP_NAME}.xcodeproj" \
             -scheme "${APP_NAME}" \
@@ -134,7 +135,7 @@ jobs:
       - name: Export IPA (App Store)
         if: env.HAS_SIGNING == 'true'
         run: |
-          set -e
+          set -eo pipefail
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
