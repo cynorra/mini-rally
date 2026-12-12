@@ -111,7 +111,8 @@
 		didCompleteWithAuthorization:(ASAuthorization *)authorization {
 	ASAuthorizationAppleIDCredential *cred = (ASAuthorizationAppleIDCredential *)authorization.credential;
 	NSString *token = [[NSString alloc] initWithData:cred.identityToken ?: [NSData data] encoding:NSUTF8StringEncoding];
-	[self reply:@{@"ok" : @YES, @"id_token" : token ?: @""}];
+	NSString *code = [[NSString alloc] initWithData:cred.authorizationCode ?: [NSData data] encoding:NSUTF8StringEncoding];
+	[self reply:@{@"ok" : @YES, @"id_token" : token ?: @"", @"auth_code" : code ?: @""}];
 }
 
 - (void)authorizationController:(ASAuthorizationController *)controller didCompleteWithError:(NSError *)error {

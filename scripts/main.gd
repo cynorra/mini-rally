@@ -576,9 +576,6 @@ func show_settings() -> void :
 		var choices: = UI.button("AD PRIVACY CHOICES", Ads.show_privacy_options, 18, 260, "grey");choices.name = "AdPrivacy"
 		privacy_row.add_child(choices)
 	v.add_child(privacy_row)
-	if Ads.AD_TEST_BUILD:
-		var status: = UI.label(Ads.ad_status(), 14, Color(1, 0.9, 0.5));status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		status.custom_minimum_size.x = 580;v.add_child(status)
 	for key in ["music", "sfx"]:
 		var row: = UI.hbox(16); var l: = UI.label(key.to_upper(), 24);l.custom_minimum_size.x = 170;row.add_child(l)
 		var sl: = HSlider.new();sl.min_value = 0;sl.max_value = 1;sl.step = 0.05;sl.value = float(s[key]);sl.custom_minimum_size = Vector2(320, 40)

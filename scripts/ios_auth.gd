@@ -135,25 +135,59 @@ func delete_account() -> void :
 	if _session.is_empty():
 		account_deleted.emit()
 		return
-	# Firebase only deletes recently signed-in accounts. Check before removing any data.
-	if Time.get_unix_time_from_system() - float(_session.get("signed_in_at", 0.0)) > 240.0:
-		delete_failed.emit("Please sign out, sign in again, then delete your account")
-		return
 	var token: String = await _fresh_token()
 	if token == "":
 		delete_failed.emit("Please sign in again to delete your account")
 		return
 	var uid: = String(_session["uid"])
+	var apple_code: = ""
+	if await _is_apple_account(token):
+		# Apple asks for its access to be revoked with the account, which needs a fresh
+		# Apple confirmation. That also makes the Firebase sign-in recent enough to delete.
+		var raw_nonce: = _random_token()
+		var apple: Dictionary = await _native({"action": "apple", "nonce": raw_nonce.sha256_text()})
+		if not apple.get("ok", false):
+			delete_failed.emit("Account was not deleted: Apple confirmation was not completed")
+			return
+		var again: Dictionary = await _identity("signInWithIdp", {
+			"postBody": "id_token=%s&providerId=apple.com&nonce=%s" % [String(apple.get("id_token", "")).uri_encode(), raw_nonce],
+			"requestUri": "http://localhost", "returnSecureToken": true,
+		})
+		if again.code != 200 or String(again.data.get("localId", "")) != uid:
+			delete_failed.emit("Account was not deleted: confirm with the same Apple ID")
+			return
+		token = String(again.data["idToken"])
+		apple_code = String(apple.get("auth_code", ""))
+	elif Time.get_unix_time_from_system() - float(_session.get("signed_in_at", 0.0)) > 240.0:
+		# Firebase only deletes recently signed-in accounts. Check before removing any data.
+		delete_failed.emit("Please sign out, sign in again, then delete your account")
+		return
 	var auth_header: = ["Authorization: Bearer " + token]
 	for track_id in ALL_TRACKS:
 		await _http("%s/leaderboards/%s/entries/%s" % [FIRESTORE, track_id, uid], HTTPClient.METHOD_DELETE, auth_header)
 	await _http("%s/users/%s" % [FIRESTORE, uid], HTTPClient.METHOD_DELETE, auth_header)
+	if apple_code != "":
+		var revoked: Dictionary = await _http("https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=" + API_KEY,
+			HTTPClient.METHOD_POST, ["Content-Type: application/json"],
+			JSON.stringify({"providerId": "apple.com", "tokenType": "3", "token": apple_code, "idToken": token}))
+		# The account is deleted either way; a failed revoke must not keep the user's data.
+		if revoked.code != 200:
+			push_warning("[iOSAuth] Apple revoke failed: " + _error_text(revoked, str(revoked.code)))
 	var res: Dictionary = await _identity("delete", {"idToken": token})
 	if res.code != 200:
 		delete_failed.emit(_error_text(res, "Delete failed"))
 		return
 	_clear_session()
 	account_deleted.emit()
+
+
+func _is_apple_account(token: String) -> bool:
+	var res: Dictionary = await _identity("lookup", {"idToken": token})
+	for user in res.data.get("users", []):
+		for info in user.get("providerUserInfo", []):
+			if info.get("providerId", "") == "apple.com":
+				return true
+	return false
 
 
 # --- leaderboard ---------------------------------------------------------

@@ -29,17 +29,10 @@ signal banner_inset_changed
 
 const _ADMOB_IDS_ANDROID: = {"banner": "ca-app-pub-4674211063760769/7307296211", "interstitial": "ca-app-pub-4674211063760769/7938790950", "rewarded": "ca-app-pub-4674211063760769/1684373795"}
 const _ADMOB_IDS_IOS: = {"banner": "ca-app-pub-4674211063760769/8388139679", "interstitial": "ca-app-pub-4674211063760769/4448894665", "rewarded": "ca-app-pub-4674211063760769/6803595263"}
-var ADMOB_BANNER_ID: String = ((_ADMOB_IDS_IOS_TEST if AD_TEST_BUILD else _ADMOB_IDS_IOS) if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["banner"]
-var ADMOB_INTERSTITIAL_ID: String = ((_ADMOB_IDS_IOS_TEST if AD_TEST_BUILD else _ADMOB_IDS_IOS) if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["interstitial"]
-var ADMOB_REWARDED_ID: String = ((_ADMOB_IDS_IOS_TEST if AD_TEST_BUILD else _ADMOB_IDS_IOS) if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["rewarded"]
+var ADMOB_BANNER_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["banner"]
+var ADMOB_INTERSTITIAL_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["interstitial"]
+var ADMOB_REWARDED_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["rewarded"]
 const MIN_SECONDS_BETWEEN_INTERSTITIALS: = 90.0
-
-# TEMPORARY, TestFlight only: Google's sample ad units and an on-screen status line.
-# Must be false in any build submitted to the App Store.
-const AD_TEST_BUILD: = true
-const _ADMOB_IDS_IOS_TEST: = {"banner": "ca-app-pub-3940256099942544/2934735716", "interstitial": "ca-app-pub-3940256099942544/4411468910", "rewarded": "ca-app-pub-3940256099942544/1712485313"}
-var _started_by: = "-"
-var _ad_errors: = {}
 
 var provider: = "stub"
 var test_force: = false
@@ -427,18 +420,11 @@ func show_privacy_options() -> void :
 	if provider == "admob": UserMessagingPlatform.show_privacy_options_form()
 
 
-func ad_status() -> String:
-	if provider != "admob": return "ads: provider=%s" % provider
-	var info: = UserMessagingPlatform.consent_information
-	return "ads: consent=%d answered=%s start=%s ready=%s banner=%s rewarded=%s %s" % [info.get_consent_status(), _consent_answered, _started_by, _admob_sdk_ready, _banner_loaded, _rv_ad != null, str(_ad_errors)]
-
-
 # If the consent form closes without its callback reaching us, start once consent is no longer required.
 func _watch_consent() -> void :
 	while not _admob_sdk_started:
 		await get_tree().create_timer(2.0, true, false, true).timeout
 		if not _admob_sdk_started and _consent_answered and UserMessagingPlatform.consent_information.get_consent_status() != ConsentInformation.ConsentStatus.REQUIRED:
-			_started_by = "watch"
 			_admob_start()
 
 
@@ -452,7 +438,6 @@ func _admob_init() -> void :
 		# Only when UMP never answered. While its form is open, no ad may be requested.
 		if not _admob_sdk_started and not _consent_answered:
 			print("[Ads] UMP consent timeout fallback -> starting AdMob")
-			_started_by = "timeout"
 			_admob_start())
 	_watch_consent()
 
@@ -471,7 +456,6 @@ func _on_consent_form_loaded(form: ConsentForm) -> void :
 
 
 func _on_consent_form_closed(_err: FormError) -> void :
-	if not _admob_sdk_started: _started_by = "form"
 	_admob_start()
 
 
@@ -526,7 +510,6 @@ func _admob_load_banner() -> void :
 		_banner_loaded = false
 		_banner_shown = false
 		print("[Ads] banner load failed: ", err.message)
-		_ad_errors["banner"] = err.message
 		if _banner_view != null:
 			_banner_view.destroy()
 			_banner_view = null
@@ -584,7 +567,6 @@ func _admob_load_rewarded() -> void :
 	cb.on_ad_failed_to_load = func(err: LoadAdError):
 		_rv_loading = false
 		print("[Ads] rewarded load failed: ", err.message)
-		_ad_errors["rewarded"] = err.message
 		get_tree().create_timer(25.0, true, false, true).timeout.connect(_admob_load_rewarded)
 	RewardedAdLoader.new().load(ADMOB_REWARDED_ID, AdRequest.new(), cb)
 
