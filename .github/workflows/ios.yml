@@ -169,7 +169,7 @@ jobs:
           ls -la build/ipa
 
       - name: Upload to TestFlight
-        if: env.HAS_SIGNING == 'true' && inputs.upload_testflight
+        if: env.HAS_SIGNING == 'true' && (inputs.upload_testflight || contains(github.event.head_commit.message, '[testflight]'))
         env:
           API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}

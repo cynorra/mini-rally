@@ -47,5 +47,7 @@ yalnızca giriş pencerelerini açar, `scripts/patch_ios_auth.py` onu Xcode proj
 ve Apple sağlayıcısı açık. Eksik: hesap silerken Apple token iptali (Sign in with Apple anahtarı gerekir).
 
 ## 5) Çalıştırma
+Workflow yalnızca `ios-build` dalında olduğu için elle çalıştırma düğmesi çıkmaz: commit mesajında `[testflight]`
+geçen bir push, imzalı build'i TestFlight'a yükler.
 Run workflow > `upload_testflight` işaretli. Build 10-30 dk içinde TestFlight'ta işlenir; iPhone'da TestFlight uygulamasıyla test et.
 Her build'de CFBundleVersion = GitHub run numarası (otomatik artar). Sürüm adı export_presets.cfg `application/short_version`.
