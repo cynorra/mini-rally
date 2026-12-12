@@ -27,8 +27,7 @@ signal ad_started
 signal ad_finished
 
 const _ADMOB_IDS_ANDROID: = {"banner": "ca-app-pub-4674211063760769/7307296211", "interstitial": "ca-app-pub-4674211063760769/7938790950", "rewarded": "ca-app-pub-4674211063760769/1684373795"}
-# iOS: Google test ad units until the real iOS AdMob app/units exist (replace before release).
-const _ADMOB_IDS_IOS: = {"banner": "ca-app-pub-3940256099942544/2435281174", "interstitial": "ca-app-pub-3940256099942544/4411468910", "rewarded": "ca-app-pub-3940256099942544/1712485313"}
+const _ADMOB_IDS_IOS: = {"banner": "ca-app-pub-4674211063760769/8388139679", "interstitial": "ca-app-pub-4674211063760769/4448894665", "rewarded": "ca-app-pub-4674211063760769/6803595263"}
 var ADMOB_BANNER_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["banner"]
 var ADMOB_INTERSTITIAL_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["interstitial"]
 var ADMOB_REWARDED_ID: String = (_ADMOB_IDS_IOS if OS.has_feature("ios") else _ADMOB_IDS_ANDROID)["rewarded"]

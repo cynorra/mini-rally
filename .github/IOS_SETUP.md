@@ -36,9 +36,10 @@ Secret yoksa sadece imzasız derleme kontrolü yapar; secret'lar varsa imzalı A
 | APPSTORE_API_KEY_P8_BASE64 | AuthKey_XXXX.p8 base64 |
 
 ## 4) AdMob (iOS reklamları)
-iOS şu an **Google test reklam birimleri** kullanıyor (scripts/ads.gd `_ADMOB_IDS_IOS`, project.godot `admob/general/ios/app_id`).
-Yayından önce: AdMob > Apps > Add app > iOS (bundle id aynı) > 3 reklam birimi (banner, interstitial, rewarded) aç,
-gerçek ID'leri ads.gd ve project.godot'a yaz. AdMob > Privacy & messaging'den GDPR ve ATT mesajlarını iOS uygulaması için oluştur.
+Gerçek iOS ID'leri kodda (scripts/ads.gd `_ADMOB_IDS_IOS`, project.godot `admob/general/ios/app_id`).
+- **TestFlight'ta reklamlara tıklamadan önce** iPhone'unu AdMob > Settings > Test devices'a ekle (geçersiz trafik riski).
+- AdMob > Privacy & messaging'den GDPR ve ATT (IDFA) mesajlarını iOS uygulaması için oluştur.
+- App Store'da yayınlanınca AdMob'da uygulamayı mağaza kaydına bağla.
 
 ## 5) Çalıştırma
 Run workflow > `upload_testflight` işaretli. Build 10-30 dk içinde TestFlight'ta işlenir; iPhone'da TestFlight uygulamasıyla test et.

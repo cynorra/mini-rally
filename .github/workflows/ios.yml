@@ -74,6 +74,11 @@ jobs:
           ls -la build/ios
           ls build/ios/*.xcodeproj >/dev/null
           python3 scripts/patch_ios_admob_spm.py build/ios "${APP_NAME}"
+          # AdMob needs its app id and SKAdNetwork ids in Info.plist; fail here rather than crash on device
+          APP_ID=$(sed -n 's/^general\/ios\/app_id="\(.*\)"/\1/p' project.godot)
+          PLIST="build/ios/${APP_NAME}/${APP_NAME}-Info.plist"
+          grep -q "$APP_ID" "$PLIST" || { echo "ERROR: AdMob app id $APP_ID missing from $PLIST"; exit 1; }
+          grep -q "SKAdNetworkItems" "$PLIST" || { echo "ERROR: SKAdNetworkItems missing from $PLIST"; exit 1; }
 
       - name: Unsigned device build (compile check)
         if: env.HAS_SIGNING != 'true'

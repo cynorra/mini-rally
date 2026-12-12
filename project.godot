@@ -11,7 +11,7 @@ config_version=5
 [admob]
 
 general/android/app_id="ca-app-pub-4674211063760769~5041164876"
-general/ios/app_id="ca-app-pub-3940256099942544~1458002511"
+general/ios/app_id="ca-app-pub-4674211063760769~6516975601"
 
 [animation]
 
