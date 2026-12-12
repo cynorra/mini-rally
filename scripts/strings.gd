@@ -37,6 +37,7 @@ const T: = {
 	"REACH LEVEL %d": ["ALCANZA NIVEL %d", "ALCANCE NÍVEL %d", "ATTEINS NIVEAU %d", "ERREICHE LEVEL %d", "НУЖЕН УРОВЕНЬ %d", "SEVİYE %d GEREKLİ", "लेवल %d तक पहुँचें"], 
 	"BUY  $%d": ["COMPRAR  $%d", "COMPRAR  $%d", "ACHETER  $%d", "KAUFEN  $%d", "КУПИТЬ  $%d", "SATIN AL  $%d", "खरीदें  $%d"], 
 	"AD": ["ANUNCIO", "ANÚNCIO", "PUB", "WERBUNG", "РЕКЛАМА", "REKLAM", "विज्ञापन"], 
+	"FREE (AD)": ["GRATIS (ANUNCIO)", "GRÁTIS (ANÚNCIO)", "GRATUIT (PUB)", "GRATIS (WERBUNG)", "БЕСПЛАТНО (РЕКЛАМА)", "ÜCRETSİZ (REKLAM)", "मुफ़्त (विज्ञापन)"], 
 	"SPEED": ["VELOCIDAD", "VELOCIDADE", "VITESSE", "TEMPO", "СКОРОСТЬ", "HIZ", "गति"], 
 	"ACCEL": ["ACELERACIÓN", "ACELERAÇÃO", "ACCÉLÉRATION", "BESCHLEUNIGUNG", "РАЗГОН", "İVME", "त्वरण"], 
 	"HANDLING": ["MANEJO", "DIRIGIBILIDADE", "MANIABILITÉ", "HANDLING", "УПРАВЛЕНИЕ", "YOL TUTUŞ", "हैंडलिंग"], 
