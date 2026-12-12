@@ -16,7 +16,7 @@ func _ready() -> void :
 		Sound.play("lap", 1.3))
 	Auth.auth_changed.connect(_on_auth_changed)
 	Auth.auth_error.connect( func(msg): _toast(msg, false))
-	Auth.account_deleted.connect( func(): _toast(tr("Google account deleted"), true))
+	Auth.account_deleted.connect( func(): _toast(tr("Account deleted"), true))
 	Auth.leaderboard_loaded.connect(_on_leaderboard_loaded)
 	Ads.banner_inset_changed.connect(_apply_banner_inset)
 	_make_backdrop()
@@ -140,6 +140,8 @@ func show_title() -> void :
 		if Auth.signed_in:
 			var short_name: String = Auth.display_name.substr(0, 14)
 			auth_btn = UI.button("● " + short_name, show_settings, 16, 200, "green")
+		elif Auth.apple_available():
+			auth_btn = UI.button("SIGN IN", show_settings, 16, 210, "grey")
 		else:
 			auth_btn = UI.button("GOOGLE SIGN IN", Auth.sign_in, 16, 210, "grey")
 		auth_btn.position = Vector2(20, 20)
@@ -524,16 +526,21 @@ func show_settings() -> void :
 	var p: = UI.panel(); var v: = UI.vbox(10);p.add_child(v);p.custom_minimum_size.x = 620
 	if Auth.available():
 		var acc_box: = UI.vbox(8)
-		acc_box.add_child(UI.label(tr("GOOGLE ACCOUNT (OPTIONAL)"), 20, Color(1, 0.82, 0.3)))
+		acc_box.add_child(UI.label(tr("ACCOUNT (OPTIONAL)") if Auth.apple_available() else tr("GOOGLE ACCOUNT (OPTIONAL)"), 20, Color(1, 0.82, 0.3)))
 		if Auth.signed_in:
 			acc_box.add_child(UI.label("%s  (%s)" % [Auth.display_name, Auth.email], 16, Color(0.7, 1, 0.75)))
 			var arow: = UI.hbox(12)
 			arow.add_child(UI.button("SIGN OUT", func(): Auth.sign_out(), 18, 190, "grey"))
-			arow.add_child(UI.red_button(tr("DELETE ACCOUNT"), func(): _confirm(tr("Delete your Google game account and leaderboard records permanently?"), func(): Auth.delete_account()), 18, 240))
+			arow.add_child(UI.red_button(tr("DELETE ACCOUNT"), func(): _confirm(tr("Delete your game account and leaderboard records permanently?"), func(): Auth.delete_account()), 18, 240))
 			acc_box.add_child(arow)
 		else:
-			acc_box.add_child(UI.label(tr("Playing as Guest — sign in with Google to appear on the Global Leaderboard."), 15, Color(0.8, 0.85, 1)))
+			var guest_text: = tr("Playing as Guest — sign in to appear on the Global Leaderboard.") if Auth.apple_available() else tr("Playing as Guest — sign in with Google to appear on the Global Leaderboard.")
+			acc_box.add_child(UI.label(guest_text, 15, Color(0.8, 0.85, 1)))
 			var srow: = UI.hbox(12)
+			if Auth.apple_available():
+				var apple_row: = UI.hbox(12)
+				apple_row.add_child(UI.button("SIGN IN WITH APPLE", func(): Auth.sign_in_apple(), 18, 260, "grey"))
+				acc_box.add_child(apple_row)
 			srow.add_child(UI.button("SIGN IN WITH GOOGLE", func(): Auth.sign_in(), 18, 260, "green"))
 			srow.add_child(UI.button("EMAIL SIGN IN", _show_email_signin, 18, 190, "grey"))
 			acc_box.add_child(srow)
@@ -953,8 +960,11 @@ func show_leaderboard(track_idx: int = -1) -> void :
 
 	if not Auth.signed_in:
 		var gpanel: = UI.panel(); var gv: = UI.hbox(16);gv.alignment = BoxContainer.ALIGNMENT_CENTER;gpanel.add_child(gv)
-		gv.add_child(UI.label(tr("Guest Mode: Sign in with Google to appear on the Global Leaderboard"), 16, Color(0.9, 0.92, 1)))
-		if Auth.available():
+		var guest_hint: = tr("Guest Mode: Sign in to appear on the Global Leaderboard") if Auth.apple_available() else tr("Guest Mode: Sign in with Google to appear on the Global Leaderboard")
+		gv.add_child(UI.label(guest_hint, 16, Color(0.9, 0.92, 1)))
+		if Auth.apple_available():
+			gv.add_child(UI.button("SIGN IN", show_settings, 16, 200, "green"))
+		elif Auth.available():
 			gv.add_child(UI.button("GOOGLE SIGN IN", func(): Auth.sign_in(), 16, 200, "green"))
 		outer.add_child(gpanel)
 

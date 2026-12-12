@@ -65,6 +65,8 @@ jobs:
           sed -i '' "s/^application\/version=\".*\"/application\/version=\"$GITHUB_RUN_NUMBER\"/" export_presets.cfg
           grep -n "application/" export_presets.cfg | grep -E "team|bundle|version" || true
           godot --headless --import || true
+          # ios_auth.gd is only loaded on device, so parse it here
+          godot --headless --check-only --script res://scripts/ios_auth.gd
 
       - name: Export Xcode project
         run: |
@@ -74,6 +76,8 @@ jobs:
           ls -la build/ios
           ls build/ios/*.xcodeproj >/dev/null
           python3 scripts/patch_ios_admob_spm.py build/ios "${APP_NAME}"
+          # Native Apple / Google sign-in sheets + Sign in with Apple entitlement
+          python3 scripts/patch_ios_auth.py build/ios "${APP_NAME}"
           # AdMob needs its app id and SKAdNetwork ids in Info.plist; fail here rather than crash on device
           APP_ID=$(sed -n 's/^general\/ios\/app_id="\(.*\)"/\1/p' project.godot)
           PLIST="build/ios/${APP_NAME}/${APP_NAME}-Info.plist"
@@ -90,7 +94,8 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | tail -n 60
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | tee build/xcodebuild.log | tail -n 60
+          grep -q "MiniRallyAuth.m" build/xcodebuild.log || { echo "ERROR: sign-in bridge was not compiled"; exit 1; }
 
       - name: Import signing certificate and profile
         if: env.HAS_SIGNING == 'true'

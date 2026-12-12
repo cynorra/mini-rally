@@ -14,21 +14,39 @@ var email: = ""
 
 func _ready() -> void :
 	if OS.has_feature("android") and Engine.has_singleton("MiniRallyAuth"):
-		_plugin = Engine.get_singleton("MiniRallyAuth")
-		_plugin.signed_in.connect(_on_signed_in)
-		_plugin.sign_in_failed.connect(_on_sign_in_failed)
-		_plugin.signed_out.connect(_on_signed_out)
-		_plugin.account_deleted.connect(_on_account_deleted)
-		_plugin.delete_failed.connect(_on_delete_failed)
-		_plugin.leaderboard_loaded.connect(_on_leaderboard_loaded)
-		_refresh_current_user()
+		_connect_plugin(Engine.get_singleton("MiniRallyAuth"))
 		print("[Auth] MiniRallyAuth singleton connected, signed_in=", signed_in)
+	elif OS.has_feature("ios"):
+		var ios_plugin: Node = load("res://scripts/ios_auth.gd").new()
+		add_child(ios_plugin)
+		_connect_plugin(ios_plugin)
 	else:
 		print("[Auth] MiniRallyAuth unavailable on this platform (guest mode)")
 
 
+func _connect_plugin(plugin) -> void :
+	_plugin = plugin
+	_plugin.signed_in.connect(_on_signed_in)
+	_plugin.sign_in_failed.connect(_on_sign_in_failed)
+	_plugin.signed_out.connect(_on_signed_out)
+	_plugin.account_deleted.connect(_on_account_deleted)
+	_plugin.delete_failed.connect(_on_delete_failed)
+	_plugin.leaderboard_loaded.connect(_on_leaderboard_loaded)
+	_refresh_current_user()
+
+
 func available() -> bool:
 	return _plugin != null
+
+
+# Only iOS offers Sign in with Apple.
+func apple_available() -> bool:
+	return _plugin != null and _plugin.has_method("sign_in_apple")
+
+
+func sign_in_apple() -> void :
+	if apple_available():
+		_plugin.sign_in_apple()
 
 
 func _refresh_current_user() -> void :

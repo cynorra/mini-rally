@@ -4,7 +4,7 @@ Workflow: `.github/workflows/ios.yml` (macos-26 runner, Xcode 26). Elle çalış
 Secret yoksa sadece imzasız derleme kontrolü yapar; secret'lar varsa imzalı App Store IPA üretir, istenirse TestFlight'a yükler.
 
 ## 1) Apple Developer portal (developer.apple.com > Certificates, IDs & Profiles)
-1. **Identifiers** > + > App IDs > App > Bundle ID (Explicit): `com.cynorra.apexminirally`. Capability eklemeye gerek yok.
+1. **Identifiers** > + > App IDs > App > Bundle ID (Explicit): `com.cynorra.apexminirally`. Capability: **Sign In with Apple** işaretli (Enable as a primary App ID).
 2. **Team ID**: Membership details sayfasında 10 karakterli kod -> secret `IOS_TEAM_ID`.
 3. **Distribution sertifikası** (Windows'ta Git Bash ile):
    ```
@@ -40,6 +40,11 @@ Gerçek iOS ID'leri kodda (scripts/ads.gd `_ADMOB_IDS_IOS`, project.godot `admob
 - **TestFlight'ta reklamlara tıklamadan önce** iPhone'unu AdMob > Settings > Test devices'a ekle (geçersiz trafik riski).
 - AdMob > Privacy & messaging'den GDPR ve ATT (IDFA) mesajlarını iOS uygulaması için oluştur.
 - App Store'da yayınlanınca AdMob'da uygulamayı mağaza kaydına bağla.
+
+## Giriş (Apple / Google / e-posta)
+`scripts/ios_auth.gd` Firebase'e REST ile bağlanır (Android ile aynı proje ve Firestore yapısı); `ios/native/MiniRallyAuth.m`
+yalnızca giriş pencerelerini açar, `scripts/patch_ios_auth.py` onu Xcode projesine ekler. Firebase'de iOS uygulaması
+ve Apple sağlayıcısı açık. Eksik: hesap silerken Apple token iptali (Sign in with Apple anahtarı gerekir).
 
 ## 5) Çalıştırma
 Run workflow > `upload_testflight` işaretli. Build 10-30 dk içinde TestFlight'ta işlenir; iPhone'da TestFlight uygulamasıyla test et.
