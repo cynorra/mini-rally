@@ -1,0 +1,41 @@
+name: Store screenshots
+
+# Renders real gameplay with the game's own "playshots" autotest mode (software OpenGL).
+on:
+  push:
+    branches: [ store-shots ]
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and a virtual display
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 >/dev/null
+          curl -fsSL https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip -o godot.zip
+          unzip -q godot.zip
+          sudo mv Godot_v4.6-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Render
+        env:
+          TTR_AUTOTEST: "1"
+          TTR_MODE: playshots
+          TTR_NATIVE: "1"
+        run: |
+          set -e
+          godot --headless --import >/dev/null 2>&1 || true
+          export TTR_SHOTS="$PWD/shots"
+          timeout 40m xvfb-run -a -s "-screen 0 2778x1284x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 2778x1284 2>&1 | grep -E "autotest|playshots|ERROR|OpenGL" | head -60
+          ls -la shots
+          # viewport stretch renders at base size; scale to the App Store 6.5" landscape size as a device does
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          mkdir -p appstore
+          for f in shots/*.png; do convert "$f" -filter Lanczos -resize '2778x1284!' -alpha off "appstore/$(basename "$f")"; done
+          identify appstore/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: appstore/*.png
