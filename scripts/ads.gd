@@ -407,6 +407,25 @@ func banner_inset() -> float:
 	return clampf(ceilf(h) + 4.0, 60.0, 140.0)
 
 
+var _consent_answered: = false
+
+
+func privacy_options_required() -> bool:
+	return provider == "admob" and UserMessagingPlatform.consent_information.get_privacy_options_requirement_status() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+
+func show_privacy_options() -> void :
+	if provider == "admob": UserMessagingPlatform.show_privacy_options_form()
+
+
+# If the consent form closes without its callback reaching us, start once consent is no longer required.
+func _watch_consent() -> void :
+	while not _admob_sdk_started:
+		await get_tree().create_timer(2.0, true, false, true).timeout
+		if not _admob_sdk_started and _consent_answered and UserMessagingPlatform.consent_information.get_consent_status() != ConsentInformation.ConsentStatus.REQUIRED:
+			_admob_start()
+
+
 func _admob_init() -> void :
 	if _admob_ready or _admob_initializing: return
 	_admob_initializing = true
@@ -414,12 +433,15 @@ func _admob_init() -> void :
 	params.tag_for_under_age_of_consent = false
 	UserMessagingPlatform.consent_information.update(params, _on_consent_updated, _on_consent_error)
 	get_tree().create_timer(5.0, true, false, true).timeout.connect( func():
-		if not _admob_sdk_started:
+		# Only when UMP never answered. While its form is open, no ad may be requested.
+		if not _admob_sdk_started and not _consent_answered:
 			print("[Ads] UMP consent timeout fallback -> starting AdMob")
 			_admob_start())
+	_watch_consent()
 
 
 func _on_consent_updated() -> void :
+	_consent_answered = true
 	var info = UserMessagingPlatform.consent_information
 	if info.get_consent_status() == ConsentInformation.ConsentStatus.REQUIRED and info.get_is_consent_form_available():
 		UserMessagingPlatform.load_consent_form(_on_consent_form_loaded, _on_consent_error)

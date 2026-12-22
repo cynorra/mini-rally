@@ -518,6 +518,9 @@ func _maybe_daily_login() -> void :
 	bg.add_child(UI.center(pn))
 
 
+const PRIVACY_URL: = "https://cynorra.github.io/mini-rally/privacy-policy.html"
+
+
 func show_settings() -> void :
 	var s: Dictionary = Game.data["settings"]
 	var root: = Control.new();root.name = "Settings";root.add_child(_title_label("SETTINGS"))
@@ -539,6 +542,13 @@ func show_settings() -> void :
 			acc_box.add_child(srow)
 		v.add_child(acc_box)
 		v.add_child(HSeparator.new())
+	var privacy_row: = UI.hbox(12)
+	var policy: = UI.button("PRIVACY POLICY", func(): OS.shell_open(PRIVACY_URL), 18, 260, "grey");policy.name = "PrivacyPolicy"
+	privacy_row.add_child(policy)
+	if Ads.privacy_options_required():
+		var choices: = UI.button("AD PRIVACY CHOICES", Ads.show_privacy_options, 18, 260, "grey");choices.name = "AdPrivacy"
+		privacy_row.add_child(choices)
+	v.add_child(privacy_row)
 	for key in ["music", "sfx"]:
 		var row: = UI.hbox(16); var l: = UI.label(key.to_upper(), 24);l.custom_minimum_size.x = 170;row.add_child(l)
 		var sl: = HSlider.new();sl.min_value = 0;sl.max_value = 1;sl.step = 0.05;sl.value = float(s[key]);sl.custom_minimum_size = Vector2(320, 40)
