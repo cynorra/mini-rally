@@ -14,6 +14,7 @@ on:
         default: false
 
 env:
+  ADHOC: ${{ contains(github.event.head_commit.message, '[adhoc]') }}
   GODOT_VERSION: "4.6"
   GODOT_CHANNEL: "stable"
   APP_NAME: "MiniRally"
@@ -102,7 +103,7 @@ jobs:
         env:
           CERT_P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-          PROFILE_B64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          PROFILE_B64: ${{ contains(github.event.head_commit.message, '[adhoc]') && secrets.IOS_ADHOC_PROFILE_BASE64 || secrets.IOS_PROVISION_PROFILE_BASE64 }}
         run: |
           set -e
           KC="$RUNNER_TEMP/build.keychain-db"
@@ -146,12 +147,14 @@ jobs:
         if: env.HAS_SIGNING == 'true'
         run: |
           set -eo pipefail
+          METHOD=app-store-connect
+          if [ "$ADHOC" = "true" ]; then METHOD=release-testing; fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>method</key><string>app-store-connect</string>
+            <key>method</key><string>${METHOD}</string>
             <key>teamID</key><string>${{ secrets.IOS_TEAM_ID }}</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
@@ -169,7 +172,7 @@ jobs:
           ls -la build/ipa
 
       - name: Upload to TestFlight
-        if: env.HAS_SIGNING == 'true' && (inputs.upload_testflight || contains(github.event.head_commit.message, '[testflight]'))
+        if: env.ADHOC != 'true' && env.HAS_SIGNING == 'true' && (inputs.upload_testflight || contains(github.event.head_commit.message, '[testflight]'))
         env:
           API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
@@ -192,7 +195,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.HAS_SIGNING == 'true'
         with:
-          name: mini-rally-ios-ipa
+          name: ${{ env.ADHOC == 'true' && 'mini-rally-ios-adhoc' || 'mini-rally-ios-ipa' }}
           path: build/ipa/*.ipa
 
       - uses: actions/upload-artifact@v4
