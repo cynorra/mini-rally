@@ -79,6 +79,9 @@ jobs:
           python3 scripts/patch_ios_admob_spm.py build/ios "${APP_NAME}"
           # Native Apple / Google sign-in sheets + Sign in with Apple entitlement
           python3 scripts/patch_ios_auth.py build/ios "${APP_NAME}"
+          # The home screen name is the Android launcher name.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Mini Rally" "build/ios/${APP_NAME}/${APP_NAME}-Info.plist"
+          find build/ios -name InfoPlist.strings -exec sed -i '' -E 's/^(CFBundleDisplayName[ ]*=[ ]*).*;/\1"Mini Rally";/' {} +
           # AdMob needs its app id and SKAdNetwork ids in Info.plist; fail here rather than crash on device
           APP_ID=$(sed -n 's/^general\/ios\/app_id="\(.*\)"/\1/p' project.godot)
           PLIST="build/ios/${APP_NAME}/${APP_NAME}-Info.plist"
